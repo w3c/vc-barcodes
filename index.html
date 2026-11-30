@@ -156,7 +156,7 @@
           }
         },
         lint: {"no-unused-dfns": false},
-        xref: ["INFRA", "VC-DATA-MODEL-2.0", "VC-DATA-INTEGRITY", "CID"],
+        xref: ["INFRA", "VC-DATA-MODEL", "VC-DATA-INTEGRITY", "CID"],
         postProcess: [window.respecVc.createVcExamples],
         otherLinks: [{
           key: "Related Specifications",
@@ -217,7 +217,7 @@ ol.algorithm li:before {
       <p>
 This specification describes a mechanism to encode data,
 such as that found on driver's licenses (PDF417) and travel documents (MRZ),
-using Verifiable Credentials [[VC-DATA-MODEL-2.0]]. The Verifiable Credential
+using Verifiable Credentials [[VC-DATA-MODEL]]. The Verifiable Credential
 representations are compact enough such that they fit in under 150 bytes and
 can thus be integrated with traditional two-dimensional barcodes that are
 printed on physical cards using standard printing processes.
@@ -245,7 +245,7 @@ the information contained within the barcode as well as the entity that
 generated the barcode.
       </p>
       <p>
-The [[[VC-DATA-MODEL-2.0]]] specification provides a global standard for
+The [[[VC-DATA-MODEL]]] specification provides a global standard for
 expressing credential information, such as those in a driver's license or
 travel document. The [[[VC-DATA-INTEGRITY]]] specification provides a global
 standard for securing credential information. These two specifications, when
@@ -263,7 +263,7 @@ barcode.
       <p>
 This specification describes a mechanism to make the data encoded in an optical barcode or other scannable element,
 such as might be found on a driver's license (PDF417) or a travel document (MRZ),
-tamper evident, by using a <a>verifiable credential</a> [[VC-DATA-MODEL-2.0]] to express
+tamper evident, by using a <a>verifiable credential</a> [[VC-DATA-MODEL]] to express
 information either about the subject of the barcode or about the barcode itself.
 Next, this Verifiable Credential is secured using Data Integrity
 [[VC-DATA-INTEGRITY]], and then compressed using CBOR-LD [[CBOR-LD]].
@@ -633,8 +633,8 @@ global standards and standards-track technologies.
 
         <p>
 Terminology used throughout this document is defined in the
-<a data-cite="VC-DATA-MODEL-2.0#terminology">Terminology</a> section of the
-[[[VC-DATA-MODEL-2.0]]] specification as well as the [[[VC-DATA-INTEGRITY]]]
+<a data-cite="VC-DATA-MODEL#terminology">Terminology</a> section of the
+[[[VC-DATA-MODEL]]] specification as well as the [[[VC-DATA-INTEGRITY]]]
 specification.
         </p>
 
