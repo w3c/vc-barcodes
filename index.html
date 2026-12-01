@@ -897,7 +897,7 @@ provided to any QR Code library as text to be encoded as a QR Code image.
 
         </section>
 
-        <section>
+        <section id="decode-qr-code-to-vc">
           <h3>Decode QR Code to VC</h3>
 
         <p>
@@ -921,7 +921,8 @@ removed.
 Let |cborldDocument| be the result of the
 <a data-cite="CID#base-decode">Base Decoding</a> algorithm, passing
 |base45Value| as |sourceEncoding|, the integer `45` as |sourceBase|, and
-`0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:` as the |baseAlphabet|.
+`0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:` as the |baseAlphabet|. If a
+decoding error occurs, an error MUST be raised.
           </li>
           <li>
 Let |jsonldDocument| be the result of
@@ -933,6 +934,17 @@ the input. If a decoding error occurs, an error MUST be raised.
 Return |jsonldDocument| as the decoded [=verifiable credential=].
           </li>
         </ol>
+
+        <p class="note" title="Decoding is not verification">
+The [=verifiable credential=] returned by this algorithm has not been verified.
+Its proof needs to be verified before any of its contents are relied upon. An
+error raised by this algorithm for a QR Code whose text begins with `VC1-` is a
+verification failure, and is handled as described in Section
+[[[#handling-verification-failures]]]. A QR Code whose text does not begin with
+`VC1-` is not necessarily a legacy barcode; Section [[[#preventing-downgrade]]]
+describes how [=verifiers=] determine whether a Verifiable Credential Barcode
+is expected.
+        </p>
 
         </section>
 
@@ -992,7 +1004,7 @@ the use case.
           </ol>
         </section>
 
-        <section>
+        <section id="decode-opticalbarcodecredential">
           <h3>Decode `OpticalBarcodeCredential`</h3>
 
           <ol class="algorithm">
@@ -1002,23 +1014,43 @@ scanned from the physical document.
             </li>
             <li>
 Set |vcbPayload| to the <a>verifiable credential</a> payload extracted from
-the designated area of |opticalData|.
+the designated area of |opticalData|. If the designated area is absent or
+empty, an error MUST be raised. Section [[[#preventing-downgrade]]] describes
+how [=verifiers=] determine whether a payload is expected.
             </li>
             <li>
 Set |cborldBytes| to the result of decoding |vcbPayload| from the character
 encoding associated with the credential type and barcode format
 (see Section [[[#encoding-to-and-from-barcodes]]]), removing any multibase
-header if one is present.
+header if one is present. If |vcbPayload| does not conform to that character
+encoding, an error MUST be raised.
             </li>
             <li>
 Set |credential| to the `OpticalBarcodeCredential` that results from applying
 CBOR-LD decompression [[CBOR-LD]] to |cborldBytes|, if the payload is
 CBOR-LD compressed; otherwise, set |credential| to the
-`OpticalBarcodeCredential` expressed by |cborldBytes|.
+`OpticalBarcodeCredential` expressed by |cborldBytes|. If a decoding error
+occurs, an error MUST be raised.
+            </li>
+            <li>
+If |credential|.|type| does not include `OpticalBarcodeCredential`,
+|credential|.|proof| does not exist, or |credential|.|proof|.|cryptosuite| is
+not `ecdsa-xi-2023`, an error MUST be raised.
+            </li>
+            <li>
+If the type of |credential|.|credentialSubject| is not a subclass of
+`MachineReadableInformation` whose component extraction rules (see Section
+[[[#create-opticaldatabytes]]]) are implemented by the processor, an error MUST
+be raised.
             </li>
             <li>
 Set |verificationResult| to the result of applying the algorithm in Section
 [[[#verify-proof-ecdsa-xi-2023]]] to |credential| and |opticalData|.
+            </li>
+            <li>
+If |verificationResult|.|verified| is not `true`, return
+(|verificationResult|, null). Status information is not checked for a
+credential whose proof has not been verified.
             </li>
             <li>
 Set |statusResult| to null. If |credential|.|credentialStatus| is present:
@@ -1040,6 +1072,12 @@ Bitstring Status List v1.0: Validate Algorithm</a> to |statusListEntry|.
 Return (|verificationResult|, |statusResult|).
             </li>
           </ol>
+
+          <p>
+Errors raised by this algorithm, and a |verificationResult| whose `verified`
+value is not `true`, are handled as described in Section
+[[[#handling-verification-failures]]].
+          </p>
         </section>
 
         <section>
@@ -1096,6 +1134,17 @@ Section <a href="#hashing-ecdsa-xi-2023"></a>, and the
 proof verification algorithm</a> is defined in the
 <a href="https://www.w3.org/TR/vc-di-ecdsa/#proof-verification-ecdsa-rdfc-2019">
 Proof Verification (ecdsa-rdfc-2019)</a> section of the [[[VC-DI-ECDSA]]].
+            </p>
+
+            <p>
+If the verification method identified by the proof cannot be retrieved, for
+example because the [=verifier=] does not already hold it and has no network
+connectivity, the proof cannot be verified and an error MUST be raised. As
+noted in the [[[VC-DATA-INTEGRITY]]] specification, an error such as a network
+error does not mean that a future attempt at verification would fail.
+Implementations SHOULD convey whether an error indicates that the proof is
+invalid or only that verification could not be completed, so that the two cases
+can be handled as described in Section [[[#handling-verification-failures]]].
             </p>
           </section>
 
@@ -1241,6 +1290,185 @@ If <var>options</var>.<var>type</var> is not set to `DataIntegrityProof` and
           </section>
         </section>
       </section>
+
+      <section id="handling-verification-failures">
+        <h3>Handling Verification Failures</h3>
+
+        <p>
+A [=verifier=] that scans a physical document can find a Verifiable Credential
+Barcode that cannot be decoded, a credential whose proof is missing, malformed,
+or does not verify, or a proof that cannot be checked because a resource it
+depends on, such as the <a>issuer</a>'s verification method, cannot be
+retrieved. Many such documents also carry machine-readable data that is not
+part of the Verifiable Credential Barcode, such as the other fields of a PDF417
+barcode or a machine-readable zone, and a scanner can usually still read that
+data. That data is not protected when the credential does not verify, and an
+attacker who alters it can also damage or alter the Verifiable Credential
+Barcode so that it does not verify. Software that responds to such a failure
+by silently falling back to the unprotected data gives altered data the trust
+that only a verified credential warrants.
+        </p>
+
+        <p>
+The result of decoding a Verifiable Credential Barcode and verifying its proof
+is one of the following:
+        </p>
+
+        <dl>
+          <dt><em>Verified</em></dt>
+          <dd>
+The credential was decoded and its proof was verified.
+          </dd>
+          <dt><em>Failed</em></dt>
+          <dd>
+The Verifiable Credential Barcode could not be decoded, the credential's proof
+is missing or malformed, the credential's type, cryptosuite, or
+`credentialSubject` type is not one that the processor requires or supports,
+or the proof does not verify. Such a barcode might be damaged or might have
+been misread, but it might also have been altered or not have been produced by
+the claimed <a>issuer</a>.
+          </dd>
+          <dt><em>Indeterminate</em></dt>
+          <dd>
+Verification could not be completed because a resource it depends on, such as
+the <a>issuer</a>'s verification method, could not be retrieved. This result
+says nothing about whether the credential is genuine, and a later attempt might
+succeed.
+          </dd>
+        </dl>
+
+        <p>
+The result of a status check is reported separately. A status list that cannot
+be retrieved leaves the status of a verified credential undetermined, which is
+handled according to the [=verifier=]'s policy for unavailable status
+information.
+        </p>
+
+        <p>
+A [=conforming processor=] MUST NOT report a credential as verified if any
+error is raised while decoding the credential or verifying its proof. A
+[=conforming processor=] SHOULD convey whether an unsuccessful result is
+<em>failed</em> or <em>indeterminate</em>, together with the reason for it,
+such as an error type defined in [[[VC-DATA-INTEGRITY]]].
+        </p>
+
+        <p>
+When the result is <em>failed</em> or <em>indeterminate</em>:
+        </p>
+        <ul>
+          <li>
+A [=verifier=] MUST NOT present the document, or any data read from it, as
+verified, and MUST NOT process the document as if it carried no Verifiable
+Credential Barcode.
+          </li>
+          <li>
+Verifier software SHOULD inform the operator of the result and its reason, in
+terms the operator can act on, such as "the barcode could not be read", "the
+document data does not match its digital signature", or "the issuer's key could
+not be retrieved".
+          </li>
+          <li>
+Verifier software MAY display data read from the document, but SHOULD clearly
+mark it as unverified and SHOULD NOT display it in the way it displays verified
+data.
+          </li>
+          <li>
+Verifier software that operates without an operator, such as an automated
+kiosk, SHOULD refer the document for manual inspection rather than accept it.
+          </li>
+          <li>
+Verifier software SHOULD limit the number of retries and the time spent waiting
+for network resources, and report the result when that limit is reached,
+rather than leaving verification pending.
+          </li>
+        </ul>
+
+        <p>
+[=Verifiers=] that operate where network connectivity is unreliable SHOULD
+obtain the verification methods of the <a>issuers</a> they trust in advance,
+so that verifying a proof does not depend on network access at the time of
+inspection, and SHOULD refresh those verification methods when connectivity
+allows, so that rotated or revoked keys are not trusted indefinitely.
+        </p>
+
+
+      </section>
+
+      <section id="preventing-downgrade">
+        <h3>Preventing Downgrade to Legacy Processing</h3>
+
+        <p>
+A Verifiable Credential Barcode can be added to a document that also carries
+other machine-readable data, and
+[=verifiers=] often need to accept documents both with and without a
+Verifiable Credential Barcode. Because the proof is
+carried in the Verifiable Credential Barcode itself, it cannot protect against
+removal of the Verifiable Credential Barcode. An attacker who alters a document
+can remove its Verifiable Credential Barcode, alter the indicator that
+identifies it, such as the `VC1-` prefix of a QR Code, the field of a PDF417
+barcode in which it is placed, or its multibase header, so that it is not
+recognized, or replace it with a different credential whose proof does not
+cover the document's optical data. A [=verifier=] that decides whether to
+verify a proof based only on what it finds in the barcode could then incorrectly process
+the altered document as a legacy document and never verify a proof.
+        </p>
+
+        <p>
+To prevent this:
+        </p>
+        <ul>
+          <li>
+[=Verifiers=] that accept documents both with and without a Verifiable
+Credential Barcode SHOULD determine whether a Verifiable Credential Barcode is
+expected from policy that does not depend on the scanned barcode, such as the
+set of <a>issuers</a>, document types, and periods of issuance for which a
+Verifiable Credential Barcode is required.
+          </li>
+          <li>
+When a Verifiable Credential Barcode is expected but is absent or is not
+recognized, a [=verifier=] MUST treat the result as <em>failed</em>, as
+described in Section [[[#handling-verification-failures]]], and MUST NOT
+process the document as a legacy document.
+          </li>
+          <li>
+When the area of the optical data that a `credentialSubject` type designates
+for a Verifiable Credential Barcode is present, such as the field of a PDF417
+barcode in which the Verifiable Credential Barcode is placed, a
+[=conforming processor=] MUST treat the document as carrying a Verifiable
+Credential Barcode, and MUST report any failure to decode or verify it as a
+<em>failed</em> result rather than processing the document as a legacy
+document.
+          </li>
+        </ul>
+
+        <p>
+The algorithm in Section [[[#decode-opticalbarcodecredential]]] accepts a
+credential found in the designated area only if it is an
+`OpticalBarcodeCredential` secured with `ecdsa-xi-2023`, so that a Verifiable
+Credential Barcode cannot be replaced by another validly signed credential
+whose proof does not cover the document's optical data.
+        </p>
+
+        <p>
+A policy that uses data on the document to decide whether a Verifiable
+Credential Barcode is expected, such as the document's date of issuance, can be
+evaded, because that data is not protected by a digital signature unless a
+Verifiable Credential Barcode is verified. Once the longest validity period of
+a document type has elapsed after an <a>issuer</a> began including a Verifiable
+Credential Barcode on every document of that type, no valid document of that
+type lacks one, and a [=verifier=] can require one without relying on
+unprotected data. Until then, a [=verifier=] SHOULD give a document without a
+Verifiable Credential Barcode no more assurance than any other document without
+one, and SHOULD make clear to the operator that the document's data has not
+been cryptographically verified.
+        </p>
+
+        <p>
+<a>Issuers</a> can support such policies by publishing, for each type of
+document they issue, whether and since when documents of that type carry a
+Verifiable Credential Barcode.
+        </p>
+      </section>
     </section>
 
     <section class="informative" id="threat-model">
@@ -1344,6 +1572,24 @@ An issuer that signs too few barcode fields produces credentials that verify suc
 Credential Subject Type Confusion</a>
             <span class="threat-tag threat-tag-security">security</span> <span class="threat-tag threat-tag-interoperability">interoperability</span> —
 A credential processed under the wrong <code>credentialSubject</code> subclass — an unrecognized third-party type, a weaker asserted type, or generic superclass handling — bypasses the type-specific extraction, encoding, and verification rules.
+          </li>
+          <li value="24">
+            <a href="threat-model#t24-unsafe-fallback-after-verification-failure">
+Unsafe Fallback after Verification Failure</a>
+            <span class="threat-tag threat-tag-security">security</span> <span class="threat-tag threat-tag-safety">safety</span> —
+Verification software that silently falls back to a document's other machine-readable data when its Verifiable Credential Barcode cannot be decoded or verified misleads operators into trusting unprotected data; see Section [[[#handling-verification-failures]]].
+          </li>
+          <li value="25">
+            <a href="threat-model#t25-unavailable-verification-method-at-point-of-inspection">
+Unavailable Verification Method at Point of Inspection</a>
+            <span class="threat-tag threat-tag-security">security</span> —
+A loss of network connectivity where a document is inspected prevents a [=verifier=] from retrieving the <a>issuer</a>'s verification method, stalling verification or pressuring the [=verifier=] to accept the document unverified.
+          </li>
+          <li value="26">
+            <a href="threat-model#t26-downgrade-to-legacy-processing">
+Downgrade to Legacy Processing</a>
+            <span class="threat-tag threat-tag-security">security</span> —
+An attacker removes, disguises, or replaces a document's Verifiable Credential Barcode so that a [=verifier=] that also accepts legacy documents never verifies a proof; see Section [[[#preventing-downgrade]]].
           </li>
         </ol>
       </section>
