@@ -8,7 +8,7 @@
       "id": "R21",
       "name": "Strict, Convention-Conformant Encoding and Decoding",
       "type": "Reduce",
-      "desc": "Implementations follow the character-encoding requirements of the specific <code>credentialSubject</code> type exactly as defined in the specification that defines that type. [=E3|Verifiers=] determine the expected encoding from the document and barcode formats, validate the expected prefix and header before decoding, and reject inputs that do not conform, so that the bytes verified are unambiguously the bytes that were signed."
+      "desc": "Implementations follow the character-encoding requirements of the specific <code>credentialSubject</code> type exactly as defined in the specification that defines that type. [=E3|Verifiers=] determine the expected encoding from the document and barcode formats, validate the expected prefix and header before decoding, and reject inputs that do not conform, so that the bytes verified are unambiguously the bytes that were signed. A VCB whose prefix or header does not conform is treated as a VCB that failed to decode, not as an absent VCB, so that altering the prefix or header cannot cause the document to be processed as a legacy document (see <a href=\"#t26-downgrade-to-legacy-processing\">T26</a>)."
     }
   ],
   "elements": [
