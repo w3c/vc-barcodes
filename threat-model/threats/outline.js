@@ -8,7 +8,7 @@
     {
       name: "Implementation Threats",
       id: "threat-model-implementation-threats",
-      threats: ["T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T23"]
+      threats: ["T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T23", "T24", "T25", "T26"]
     },
     {
       name: "External Threats",
