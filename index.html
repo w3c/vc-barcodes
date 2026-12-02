@@ -1351,7 +1351,7 @@ A credential processed under the wrong <code>credentialSubject</code> subclass �
         <h3>External Threats</h3>
         <ol class="threat-toc">
           <li value="14">
-            <a href="threat-model#t14-physical-medium-information-leakage">
+            <a href="threat-model#t14-theft-of-or-information-leakage-through-physical-media">
 Physical Medium Information Leakage</a>
             <span class="threat-tag threat-tag-privacy">privacy</span> —
 The barcode can be captured off the document's surface — for example by a high-resolution video camera at a convenience store — without the [=holder=]'s awareness, leaking everything it encodes in a way digital presentations do not.
@@ -1363,7 +1363,7 @@ Correlation via Status List Retrieval</a>
 The host of a status list observes [=verifiers=]' retrieval requests and can build a picture of where and when documents are being checked.
           </li>
           <li value="16">
-            <a href="threat-model#t16-compelled-presentation-and-over-disclosure">
+            <a href="threat-model#t16-over-disclosure-due-to-compelled-presentation">
 Compelled Presentation and Over-Disclosure</a>
             <span class="threat-tag threat-tag-privacy">privacy</span> —
 Presenting a barcode discloses every signed attribute it carries, with no mechanism for selective disclosure.
@@ -1416,6 +1416,102 @@ Base-Encoding and Multibase Header Confusion</a>
 Mismatched per-type character-encoding assumptions between the document manufacturer and the [=verifier=] cause the bytes verified to differ from the bytes signed.
           </li>
         </ol>
+      </section>
+    </section>
+
+    <section class="informative" id="privacy-considerations">
+      <h2>Privacy Considerations</h2>
+
+      <p>
+This section summarizes the privacy properties of Verifiable Credential
+Barcodes and gives guidance to <a>issuers</a> and [=verifiers=]. Each
+consideration below corresponds to one or more of the privacy threats listed in
+Section [[[#threat-model]]], whose full analysis appears in the
+<a href="threat-model/">Verifiable Credential Barcodes Threat Model</a>.
+Readers are also encouraged to review the privacy considerations in the
+[[[VC-DATA-MODEL]]] and [[[VC-BITSTRING-STATUS-LIST]]] specifications.
+      </p>
+
+      <section id="privacy-information-exposed">
+        <h3>Information Exposed by a Barcode</h3>
+        <p>
+A barcode can be read by anyone who can see it, including by a camera at a
+distance, without the [=holder=]'s knowledge. `OpticalBarcodeCredentials`,
+typically add minimal sensitive information to the contents of a barcode,
+such as an <a>issuer</a> identifier, a digital
+signature, and/or status information. A generic [=verifiable credential=] encoded as a barcode
+using the algorithms in Section [[[#general-algorithms]]] exposes every claim
+it contains. <a>Issuers</a> should place in a barcode only the data that the
+document's purpose requires to avoid oversharing.
+        </p>
+        <p>
+This specification does not provide confidentiality for the contents of a
+barcode, such as an encryption mechanism. Ecosystems that need
+confidentiality can use a digital presentation mechanism supports encryption or similar,
+alongside or instead of a barcode. See
+<a href="threat-model#t14-theft-of-or-information-leakage-through-physical-media">T14</a>.
+        </p>
+      </section>
+
+      <section id="privacy-selective-disclosure">
+        <h3>Selective Disclosure</h3>
+        <p>
+Presenting a barcode discloses everything it contains. Selective disclosure
+mechanisms for Data Integrity, such as the `ecdsa-sd-2023` cryptosuite
+[[VC-DI-ECDSA]] and the `bbs-2023` cryptosuite [[?VC-DI-BBS]], require the
+[=holder=] to derive a new proof for each presentation, which a printed barcode
+cannot do. As such, this specification does not provide selective disclosure capabilities.
+[=Verifiers=] should process, display, and retain only the data that an
+interaction requires, even though they read the entire barcode; an age check,
+for example, can display only whether a person meets the age requirement.
+Ecosystems that require selective disclosure can use a digital presentation,
+for example from the [=holder=]'s device, alongside or instead of a barcode. See
+<a href="threat-model#t16-over-disclosure-due-to-compelled-presentation">T16</a>.
+        </p>
+      </section>
+
+      <section id="privacy-status-checks">
+        <h3>Status Checks</h3>
+        <p>
+Retrieving a status list reveals to its host that some document on that list
+is being checked, along with the fetcher's network address and the time of
+the request. The [[[VC-BITSTRING-STATUS-LIST]]] specification limits what the
+host can learn by placing many credentials in each list (see
+<a data-cite="VC-BITSTRING-STATUS-LIST#revocation-bitstring-length">Revocation Bitstring Length</a>),
+recommends that [=verifiers=] cache the lists they retrieve (see
+<a data-cite="VC-BITSTRING-STATUS-LIST#verifier-caching">Verifier Caching</a>),
+and recommends that they retrieve lists in ways that hide their retrieval
+behavior from the <a>issuer</a>, such as through proxies.
+        </p>
+        <p>
+A [=verifier=] that refreshes its cached lists on a schedule, rather than when
+a document is presented, reveals only that it keeps a copy of each list, not
+when or how often documents on it are checked. Because a cached list does not
+reflect status changes made after it was retrieved, the refresh interval
+balances privacy against timeliness; see
+<a href="threat-model#t11-stale-status-via-aggressive-caching">T11</a>. A
+credential that does not contain a `credentialStatus` property requires no
+status retrieval at all, but cannot be revoked or suspended. See
+<a href="threat-model#t15-correlation-via-status-list-retrieval">T15</a>.
+        </p>
+      </section>
+
+      <section id="privacy-linkability">
+        <h3>Linkability of Static Barcodes</h3>
+        <p>
+A printed barcode is identical every time it is presented, so values such as
+its digital signature, its status list index, and the document data it protects
+can link a [=holder=]'s separate interactions, both with one [=verifier=] and
+across [=verifiers=] that share data. [=Verifiers=] should not use these values
+to identify, track, or profile [=holders=], and should not retain or share them
+beyond what an interaction requires. A [=verifier=] that retains a document's
+status list index can also observe later changes to that document's status
+(see
+<a data-cite="VC-BITSTRING-STATUS-LIST#monitoring-status-lists">Monitoring Status Lists</a>).
+The barcode cannot enforce these limits; they depend on the policies,
+regulations, and governance frameworks that apply to [=verifiers=]. See
+<a href="threat-model#t17-cross-verifier-linkage-of-the-holder">T17</a>.
+        </p>
       </section>
     </section>
 
