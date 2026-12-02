@@ -1208,7 +1208,7 @@ For each line in the Machine Readable Zone on the credential:
 Set |mrzLine| to a string containing the data in that line.
                     </li>
                     <li>
-Append a newline character to the end of |mrzLine| and append |mrzLine| to |dataToCanonicalize|.
+Append <span class="codepoint" translate="no"><img alt="newline" src="diagrams/000A.png"><code class="uname">U+000A LINE FEED</code></span> to the end of |mrzLine| and append |mrzLine| to |dataToCanonicalize|.
                     </li>
                   </ol>
                 </li>
@@ -1530,7 +1530,8 @@ Set the string |fieldName| to |fieldsAlphabetized|[|i|], where |i| is the index 
 Set the string |fieldData| to the data that will be in the PDF417 associated with that field name.
             </li>
             <li>
-Concatenate |fieldData| to the end of |fieldName|, concatenate a newline character (`\n`, `U+000A`) to the end,
+Concatenate |fieldData| to the end of |fieldName|, concatenate
+<span class="codepoint" translate="no"><img alt="newline" src="images/000A.png"><code class="uname">U+000A LINE FEED</code></span> to the end,
 and append the result to |dataToCanonicalize|.
             </li>
               </ol>
@@ -1640,8 +1641,9 @@ of the data group identified by |dataGroupName| in |opticalData|, as delimited b
 the data group delimiter character.
                     </li>
                     <li>
-Concatenate |dataGroupData| to the end of |dataGroupName|, concatenate a
-newline character (`\n`, `U+000A`) to the end, and append the result to
+Concatenate |dataGroupData| to the end of |dataGroupName|, concatenate
+<span class="codepoint" translate="no"><img alt="newline" src="images/000A.png"><code class="uname">U+000A LINE FEED</code></span>
+to the end, and append the result to
 |dataToCanonicalize|.
                     </li>
                   </ol>
