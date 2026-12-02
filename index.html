@@ -1182,7 +1182,7 @@ string from the array. If the type of |credentialSubject| does not define
 ordering rules, sort |dataToCanonicalize| in Unicode code point order.
               </li>
               <li>
-Hash |canonicalizedData| and return the result.
+Hash the UTF-8 encoding of |canonicalizedData| and return the result.
               </li>
             </ol>
 
@@ -1531,7 +1531,7 @@ Set the string |fieldData| to the data that will be in the PDF417 associated wit
             </li>
             <li>
 Concatenate |fieldData| to the end of |fieldName|, concatenate
-<span class="codepoint" translate="no"><img alt="newline" src="images/000A.png"><code class="uname">U+000A LINE FEED</code></span> to the end,
+<span class="codepoint" translate="no"><img alt="newline" src="diagrams/000A.png"><code class="uname">U+000A LINE FEED</code></span> to the end,
 and append the result to |dataToCanonicalize|.
             </li>
               </ol>
@@ -1642,7 +1642,7 @@ the data group delimiter character.
                     </li>
                     <li>
 Concatenate |dataGroupData| to the end of |dataGroupName|, concatenate
-<span class="codepoint" translate="no"><img alt="newline" src="images/000A.png"><code class="uname">U+000A LINE FEED</code></span>
+<span class="codepoint" translate="no"><img alt="newline" src="diagrams/000A.png"><code class="uname">U+000A LINE FEED</code></span>
 to the end, and append the result to
 |dataToCanonicalize|.
                     </li>
@@ -1668,6 +1668,17 @@ the PDF417 of a Utopia Driver's License.
       </p>
       <section>
         <h3>Creating VCBs</h3>
+        <p class="note" title="Character sets in these examples">
+The data in these examples consists only of uppercase ASCII letters, digits,
+spaces, and a few symbols. Machine readable data formats may restrict the characters
+that their fields can contain. A machine-readable zone [[ICAO9303-3]], for
+example, uses only the letters `A` to `Z`, the digits `0` to `9`, and the filler
+character `&lt;`, so names that contain other characters are transliterated
+before they are placed in it. Other formats, and [=verifiable credentials=]
+encoded as barcodes using the algorithms in Section [[[#general-algorithms]]],
+can contain any Unicode characters. Such strings are encoded using UTF-8 both
+when they are hashed and when they are encoded in a barcode.
+        </p>
         <section>
           <h4>Utopia Driver's License</h4>
           <p>
