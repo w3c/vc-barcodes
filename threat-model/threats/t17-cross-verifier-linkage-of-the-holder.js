@@ -14,7 +14,7 @@
       "id": "R17.2",
       "name": "Limit Linkage, Retention and Sharing of Credentials by Verifiers",
       "type": "Reduce",
-      "desc": "Deployments can limit retention and sharing of scanned credential data through policy and governance, and ecosystems needing presentation-time unlinkability can adopt complementary mechanisms."
+      "desc": "[=E3|Verifiers=] do not use static values from a Verifiable Credential Barcode, such as its signature value, its status list index, or the document data it protects, to identify, track, or profile [=E2|holders=], and do not retain or share those values beyond what the interaction requires. A verifier that retains a document's status list index can also observe later changes to that document's status. Deployments enforce these limits through policy and governance, and ecosystems needing presentation-time unlinkability can adopt complementary mechanisms."
     }
   ],
   "elements": [
